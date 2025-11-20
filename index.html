@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quadrian Arena: Synergy Standard Model</title>
+<style>
+/* --- CSS STYLES --- */
+body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #050510; }
+canvas { display: block; width: 100vw; height: 100vh; }
+
+/* UI Container - Draggable */
+#ui-container {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 360px;
+    background: rgba(15, 15, 25, 0.95);
+    color: #e0e0e0;
+    border: 1px solid #445;
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    z-index: 100;
+    backdrop-filter: blur(4px);
+    max-height: 90vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Header Handle */
+#ui-header {
+    padding: 12px;
+    cursor: move;
+    background: rgba(20, 20, 30, 0.95);
+    border-bottom: 1px solid #445;
+    border-radius: 6px 6px 0 0;
+    font-weight: bold;
+    letter-spacing: 1px;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+#ui-content { padding: 15px; flex-grow: 1; overflow-y: auto; }
+
+.param-group { margin-bottom: 12px; }
+label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.75rem;
+    color: #88aaff;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* INPUT STYLING */
+input[type="number"], select, input[type="text"] {
+    width: 100%;
+    padding: 6px 8px;
+    box-sizing: border-box;
+    background: #0a0a12;
+    border: 1px solid #445;
+    color: #00ff88;
+    border-radius: 4px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.9rem;
+    font-weight: bold;
+    outline: none;
+}
+
+input[type="number"]:focus, select:focus, input[type="text"]:focus {
+    border-color: #007bff;
+    background: #0f0f1a;
+}
+
+/* Checkbox Styling */
+.checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: rgba(0,0,0,0.2);
+    padding: 8px;
+    border-radius: 4px;
+    border: 1px solid #334;
+}
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    font-size: 0.8rem;
+    color: #ccc;
+    cursor: pointer;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.checkbox-label input { margin-right: 8px; width: auto; }
+
+/* Action Button */
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    background: linear-gradient(90deg, #0056b3, #004494);
+    border: 1px solid #0066cc;
+    color: white;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+button:hover { background: linear-gradient(90deg, #0066cc, #0056b3); box-shadow: 0 0 8px #0066cc; }
+button:disabled { background: #333; border-color: #444; color: #666; cursor: not-allowed; box-shadow: none; }
+
+#play-btn {
+    background: linear-gradient(90deg, #00b359, #009444);
+    border-color: #00cc66;
+    margin-top: 8px;
+    display: none;
+}
+#play-btn:hover { background: linear-gradient(90deg, #00cc66, #00b359); }
+
+/* Collapsible Details */
+details {
+    margin-bottom: 10px;
+    border: 1px solid #445;
+    border-radius: 4px;
+    overflow: hidden;
+}
+summary {
+    padding: 8px;
+    background: rgba(255,255,255,0.05);
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: #88aaff;
+    font-weight: bold;
+    user-select: none;
+}
+summary:hover { background: rgba(255,255,255,0.1); }
+.details-content { padding: 10px; background: rgba(0,0,0,0.2); }
+
+/* MATH RESULTS BOX */
+#math-results {
+    margin-top: 15px;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid #334;
+    border-radius: 4px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: #00ffcc;
+    display: none; /* Hidden until calc */
+}
+.result-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.result-row:last-child { border-bottom: none; }
+.res-label { color: #88aaff; }
+.res-val { font-weight: bold; }
+
+/* Status Text */
+#status-message {
+    margin-top: 12px;
+    font-size: 0.75rem;
+    color: #ffcc00;
+    text-align: center;
+    min-height: 1.2em;
+    font-family: monospace;
+}
+
+/* Loading Bar */
+#loading-bar-container {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 50%;
+    z-index: 99;
+    display: none;
+}
+#loading-bar {
+    width: 100%;
+    height: 6px;
+    background: #222;
+    border: 1px solid #444;
+    border-radius: 3px;
+    overflow: hidden;
+}
+#loading-progress {
+    height: 100%;
+    width: 0%;
+    background: #00eebb;
+    box-shadow: 0 0 15px #00eebb;
+    transition: width 0.1s linear;
+}
+#ui-container::-webkit-scrollbar { width: 6px; }
+#ui-container::-webkit-scrollbar-track { background: #111; }
+#ui-container::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- DRAGGABLE UI PANEL -->
+<div id="ui-container">
+    <div id="ui-header">
+        <span>Synergy Standard Model</span>
+        <span style="opacity: 0.5;">:::</span>
+    </div>
+    <div id="ui-content">
+
+        <div class="param-group">
+            <label>Calculation Logic</label>
+            <select id="calcType">
+                <option value="sypi">SyPi Flow (П)</option>
+                <option value="coupling">Coupling Wave (F)</option>
+                <option value="speed">Quadrian Speed (Qs)</option>
+                <option value="force">Feyn-Wolfgang Force (Fw)</option>
+                <option value="atomic">Atomic Spiral (El)</option>
+                <option value="mass">Bubble Mass (Ma)</option>
+                <option value="index">Bubble Index (Mi)</option>
+                <option value="feyn">Feyn-Exact (Fe)</option>
+                <option value="pencil">Feyn-Pencil (Fx)</option>
+            </select>
+        </div>
+
+        <!-- Vector Visibility -->
+        <details open>
+            <summary>Vector Visibility</summary>
+            <div class="details-content checkbox-group">
+                <label class="checkbox-label"><input type="checkbox" id="showVecEast" onchange="updateVisibility()" checked> Light Vector East (Cx)</label>
+                <label class="checkbox-label"><input type="checkbox" id="showVecNorth" onchange="updateVisibility()" checked> Light Vector North (Cy)</label>
+                <label class="checkbox-label"><input type="checkbox" id="showAxes" onchange="updateVisibility()"> Axes (X, Y, Z)</label>
+            </div>
+        </details>
+
+        <!-- Model Parameters -->
+        <details>
+            <summary>Model Parameters (Advanced)</summary>
+            <div class="details-content">
+                <div class="param-group"><label>dc</label><input type="number" id="p_dc" value="2240"></div>
+                <div class="param-group"><label>pi.a</label><input type="number" id="p_pi_a" value="3940245000000"></div>
+                <div class="param-group"><label>pi.b</label><input type="number" id="p_pi_b" value="2217131"></div>
+                <div class="param-group"><label>pi.c</label><input type="number" id="p_pi_c" value="1253859750000"></div>
+                <div class="param-group"><label>bu.a</label><input type="number" id="p_bu_a" value="1352"></div>
+                <div class="param-group"><label>bu.b</label><input type="number" id="p_bu_b" value="5.442245307660239"></div>
+                <div class="param-group"><label>bu.c</label><input type="number" id="p_bu_c" value="1.2379901546155434e-34"></div>
+                <div class="param-group"><label>fe.a</label><input type="number" id="p_fe_a" value="1084554109"></div>
+                <div class="param-group"><label>fe.b</label><input type="number" id="p_fe_b" value="5000000000"></div>
+            </div>
+        </details>
+
+        <div class="param-group">
+            <label>Iterations (Steps)</label>
+            <input type="number" id="iterations" value="10000" step="100">
+        </div>
+
+        <div class="param-group">
+            <label>Scale Factor (Zoom)</label>
+            <input type="number" id="scaleFactor" value="0.5" step="0.01">
+        </div>
+
+        <div class="param-group">
+            <label>Z-Fluctuation (F) / Param P</label>
+            <input type="number" id="warpFactor" value="11" step="1">
+        </div>
+
+        <div class="param-group">
+            <label>Theta Mod (Angle)</label>
+            <input type="number" id="thetaMod" value="1.0" step="0.1">
+        </div>
+
+        <div class="param-group">
+            <label>Singularity (Depth)</label>
+            <input type="number" id="singularity" value="999" step="1" max="999.999">
+        </div>
+
+        <div class="param-group">
+            <label>Anim Time (Seconds)</label>
+            <input type="number" id="animTime" value="10.0" step="0.5">
+        </div>
+
+        <button id="calculate-btn" onclick="startCalculation()">Execute Calculation</button>
+        <button id="play-btn" onclick="playAnimation()">▶ Play Animation</button>
+
+        <!-- Math Results Display -->
+        <div id="math-results">
+            <div class="result-row"><span class="res-label">Step (N):</span> <span class="res-val" id="res-n">0</span></div>
+            <div class="result-row"><span class="res-label">X:</span> <span class="res-val" id="res-x">0.0000</span></div>
+            <div class="result-row"><span class="res-label">Y:</span> <span class="res-val" id="res-y">0.0000</span></div>
+            <div class="result-row"><span class="res-label">Z:</span> <span class="res-val" id="res-z">0.0000</span></div>
+            <div class="result-row"><span class="res-label">θx:</span> <span class="res-val" id="res-angx">0.00</span></div>
+            <div class="result-row"><span class="res-label">θy:</span> <span class="res-val" id="res-angy">0.00</span></div>
+        </div>
+
+        <div id="status-message">Awaiting Input...</div>
+    </div>
+</div>
+
+<!-- LOADING BAR -->
+<div id="loading-bar-container">
+    <div id="loading-bar">
+        <div id="loading-progress"></div>
+    </div>
+</div>
+
+<!-- THREE.JS LIBRARIES -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<!-- MAIN SCRIPT -->
+<script>
+// ==========================================
+// 1. WEB WORKER CODE (Calculations)
+// ==========================================
+const workerCode = `
+ /**
+ * Synergy Standard Model 1.7
+ * Included in Single File Program
+ */
+ class SynergyStandardModel {
+    constructor(){
+        this.dc = 2240;
+        this.pi = { a:3940245000000, b:2217131, c:1253859750000 };
+        this.pin ={ a:20250000, b:194580, c:61919, d:2217131 };
+        this.bu = { a:1352, b:5.442245307660239, c:1.2379901546155434e-34 }
+        this.fe = {a:1084554109,b:5000000000};
+
+        // Fix: Qp returns number, Qa returns object. Using Qa().cx
+        // To avoid recursion or errors if initialized before Qp is ready, we defer or assume methods exist.
+        // But since methods are on prototype, it's fine.
+        // However, calling methods in constructor is risky if they rely on props.
+        // Props are set above.
+        // But wait, Qa() calls Qs() which uses Math.
+        // We can just set them to null and init later or calculate on demand.
+        // Ideally we should have the same logic as the repo file.
+        // Repo file: this.cx = this.Qp().cx; (Which we determined is likely buggy or I misread).
+        // I will use this.Qa().cx as determined.
+        this.cx = 0;
+        this.cy = 0;
+        // We will init these lazily or after construction to be safe,
+        // or just call it now if we trust the methods.
+        try {
+             const arena = this.Qa();
+             this.cx = arena.cx;
+             this.cy = arena.cy;
+        } catch(e) {}
+
+        this.SC = 1/162;
+    }
+
+    // Method to update parameters from UI
+    updateParams(params) {
+        if(params.dc) this.dc = params.dc;
+        if(params.pi) {
+            if(params.pi.a) this.pi.a = params.pi.a;
+            if(params.pi.b) this.pi.b = params.pi.b;
+            if(params.pi.c) this.pi.c = params.pi.c;
+        }
+        if(params.bu) {
+            if(params.bu.a) this.bu.a = params.bu.a;
+            if(params.bu.b) this.bu.b = params.bu.b;
+            if(params.bu.c) this.bu.c = params.bu.c;
+        }
+        if(params.fe) {
+            if(params.fe.a) this.fe.a = params.fe.a;
+            if(params.fe.b) this.fe.b = params.fe.b;
+        }
+        // Re-calc derived
+        const arena = this.Qa();
+        this.cx = arena.cx;
+        this.cy = arena.cy;
+    }
+
+    //SyMod
+    sym(n) {
+        const sq = Math.pow(3, 2); // 3^2
+        return this.rd(sq - (n / sq - this.fl(n / sq)) * sq);
+    }
+    //Digtal Root
+    dr(n) {
+        return this.sym(this.sym(n));
+    }
+    //Polar Root
+    pr(n) {
+        return this.sym(n);
+    }
+    //Group Number
+    grp(n) {
+        const th = 3; // constant 3
+        return this.rd(Math.pow(th, 2) - ((n) / th - this.fl((n) / th)) * Math.pow(th, 2));
+    }
+    rd(n) {
+        return Math.round(n);
+    }
+    fl(n) {
+        return Math.floor(n);
+    }
+    nroot(x, n) {
+        try {
+            const neg = (n % 2 === 1) && (x < 0);
+            if (neg) { x = -x; }
+            const pos = Math.pow(x, 1 / n);
+            const nCheck = Math.pow(pos, n);
+            if (Math.abs(x - nCheck) < 1 && (x > 0 === nCheck > 0)) {
+                return neg ? -pos : pos;
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+    //Synergy Gauss’s Law (Electric Field from Structured Charge)
+    gaussE(rho) {
+        const q = this.Qp(); // Note: Qp returns number, this might fail if it expects object
+        // Repo code had q.C * q.Z0. But Qp(n) returns number.
+        // Qa() returns {C, ZO...}. Probably meant Qa().
+        const qa = this.Qa();
+        return rho * qa.C * qa.ZO;
+    }
+    //Synergy Gauss’s Law for Magnetism (No Magnetic Monopoles)
+    gaussB(B) {
+        return B * 0;
+    }
+    //Synergy Faraday’s Law (Structured Electromagnetic Wave Propagation)
+    faraday(E) {
+        const q = this.Qa();
+        return -1 * (E / q.C);
+    }
+    //Synergy Ampère-Maxwell Law (Structured Charge-Mass Interactions)
+    ampere(J, E) {
+        const q = this.Qa();
+        return (q.ZO / q.C) * J + (1 / q.C ** 2) * (E);
+    }
+    //Synergy Syπ Position (Inverse)
+    Px(n=1){
+        return this.pin.a * (this.pin.b - (this.pin.c * n)) / (this.pin.d * n);
+    }
+    //Synergy Syπ Equation (Simplified)
+    П(n=162){
+        return this.pi.a / ((this.pi.b * n ) + this.pi.c);
+    }
+    PI(n=162){
+        return this.pi.a / ((this.pi.b * n ) + this.pi.c);
+    }
+    //Synergy Coupling Equation
+    F(n=11){
+        return n + (Math.sqrt(Math.sqrt(2) + (1 / Math.sqrt((15**2) + (1 / Math.sqrt(((n + 5) * 20) - (1 / 20)))))) - 1);
+    }
+    //Feyn-Wolfgang Equation
+    Fw(n=11){
+        let mx = Math.sqrt(2) + (1 / Math.sqrt((15**2) + (1 / Math.sqrt(((n + 5) * 20) - (1 / 20)))));
+        let a = n + (Math.sqrt(mx) - 1);
+        return 1/(a * (a + 1));
+    }
+    //Feyn-Wolfgang Equation (Simplified)
+    Fe(n=11){
+        let a = n + (this.fe.a/this.fe.b);
+        return 1/(a * (a + 1));
+    }
+    //Synergy Feyn Plank constant
+    Fh(){
+        const f = this.Fe(11);
+        const m = this.Ma(1/f);
+        const H = this.Mn()*(10**2)
+        return m/H;
+    }
+    //Synergy Feyn Plank constants
+    Fhc(){
+        let Gn=this.Fx(11,-Math.sqrt(4538));
+        const h = this.Fh();
+        const hb = this.Fhbar();
+        const G = this.Fe(Gn);
+        const c = this.Qa().cy;
+        const ε0 = this.Qa().ε0;
+        const k = this.Ma((88**2)*1957);
+        const tp = Math.sqrt((hb*G)/(c**5));
+        const lp = Math.sqrt((hb*G)/(c**3));
+        const mp = Math.sqrt((hb*c)/G)
+        const Tp = Math.sqrt((hb*(c**5))/(G*(k**2)));
+        const qp = Math.sqrt( 4*this.PI()*ε0*hb*c);
+        return {h,hb,tp,lp,mp,Tp,qp}
+    }
+    //Synergy Feyn Plank reduced constant
+    Fhbar(){
+        const h = this.Fh();
+        return h/(2*this.PI(h));
+    }
+    //Synergy Feyn Plank Radius
+    Fr(m){
+        return 4*(this.Fhbar()/(m*this.Qa().cx));
+    }
+    //Feyn-Pencil Equation - based on Feynman's quote about the Fine-structure constant "how did God push his pencil"
+    Fx(n,p){
+        let PI = this.П(p);
+        let pi = 100/PI;
+        let g = (Math.sqrt(5)/2)+.5;
+        let ga = 360/(g**2)
+        return ((pi*n)-(ga/1000))**2;
+    }
+    //Synergy Quark Types
+    Ed(q){
+        switch(q){
+            case"u":
+                return this.Ma(1957*((1/22)**2));
+                break;
+            case"d":
+                return this.Ma(1957*((1/14)**2));
+                break;
+            case"s":
+                return this.Ma(1957*((1/3.25)**2));
+                break;
+            case"c":
+                return this.Ma(1957*((1/1.126)**2));
+                break;
+            case"b":
+                return this.Ma(1957*((1/2)**2));
+                break;
+            case"t":
+                return this.Ma(1957*((1/13)**2));
+                break;
+        }
+    }
+    //Synergy Particles
+    Ep(q1,q2,q3){
+        const Q1 = this.Ed(q1);
+        const Q2 = this.Ed(q2);
+        const Q3 = this.Ed(q3);
+        return Math.sqrt(Q1+Q2+Q3)/1111111111111;
+    }
+    //Synergy Elements
+    El(e,p,n){
+        const me = this.Ma(1);
+        const mp = this.Ma(1836.1813326060937);
+        const mn = this.Ma(1838.1813326060937);
+        const pc = mp*p;
+        const nc = mn*n;
+        const ec = me*e;
+        return (pc+nc+ec)-((pc+nc+ec)*this.Fw(11));
+    }
+    //Bubble Mass Base Equation
+    Mb(n=73271409227666580000){
+        let cal = ((n/216)/100)*9;
+        return cal;
+    }
+    //Bubble Mass Detect???
+    Md(n=1, p=this.Mb()){
+        let m1 = this.Ma(p);
+        let m2 = ((n-m1)/2.16)*this.PI(n);
+        return {n,p, m2, rat:(m2/m1), comp:(n/m2)};
+    }
+    Me(n=1,c=1){
+        return this.Ma(this.Mx(1/(c*n)))
+    }
+    //Synergy Bubble Mass Index
+    Mi(n=1) {
+        const M = Math.sqrt(2) + (1 / (n * (1 / Math.pow(10, 2))));
+        return this.dc / Math.sqrt(M);
+    }
+    //Synergy Bubble Mass Index (inverse)
+    Mxi(n=1) {
+        const dc = 2240;
+        const sqrt2 = Math.sqrt(2);
+        const result = 100 / (((dc / n) ** 2) - sqrt2);
+        return result;
+    }
+    //Synergy Bubble Mass Natural Limit
+    Mn(){
+        return this.Mi((2240/(Math.sqrt(5)/2))*(10**15))
+    }
+    //Synergy Bubble Mass Position (Inverse)
+    Mx(n=1){
+        return n / (this.bu.a * this.bu.b * this.bu.c)
+    }
+    //Synergy Bubble Mass Equation (Simplified)
+    Ma(n = 1, units = false) {
+        return n * this.bu.a * this.bu.b * this.bu.c;
+    }
+    //Synergy Bubble Mass Grain Equation (Simplified)
+    Mv(n = 1, i,units = false) {
+        return n * i * this.bu.b * this.bu.c;
+    }
+    //Quadrian e
+    Qe(){
+        const q = Math.sqrt(5)/2;
+        const g = q+.5;
+        return Math.sqrt(g*(5-(13/30)));
+    }
+    //Quadrian Speed Equation
+    Qs(n){
+        return (Math.pow(10, 7) * (30 - (1 / (Math.pow(10, 3) - n))))-((2 * n) / Math.sqrt(5));
+    }
+    //Quadrian Path Equation
+    Qp(n) {
+        return (30 - 1 / (Math.pow(10, 3) - n)) - (2 * n / (Math.pow(10, 7) * Math.sqrt(5)));
+    }
+    //Quadrian Arena Model
+    Qa() {
+        const Z = 1/2/4/8/7/5;
+        const q = Math.sqrt(Math.pow(1, 2) + Math.pow(0.5, 2));
+        const D = 8*q;
+        const sqrt2 = Math.sqrt(2);
+        const θx = (q + 0.5) * (15 + sqrt2);
+        const θy = 90 - θx;
+        const θz = θy * 2;
+        const θv = θy - θx;
+        const θu = θz * 7;
+        const PNa = 4 * θx + 3 * θy;
+        const PEa = 3 * θx + 4 * θy;
+        const PEp = θu + θx;
+        const PNp = θu + θy;
+        const PNd = Math.pow(10, 3)-PNp;
+        const PEd = Math.pow(10, 3)-PEp;
+        const pxz = Z*θx;
+        const pyz = Z*θy;
+        const Pe = D+pxz;
+        const Pn = D+pyz;
+        const K = Pn-Pe;
+        const pt = PEd/PNd;
+        // const ptm = this.Ma(this.Mi(pt)); //(Experimental)
+        // Using 0 for ptm if recursive
+        const ptm = 0;
+        const cy = this.Qs(PNp);
+        const cx = this.Qs(PEp);
+        // Recursion avoidance for C if needed, but Me calls Ma/Mx which are simple.
+        const C  = this.Me(1, cy);
+        const μ0 = (4*this.PI(162))*(10e-8)
+        const ε0 = 1/(μ0*(cy**2));
+        const ZO = C / ε0;
+        const id = ε0 * μ0 * (cy**2);
+        const cz = Math.sqrt(1/(ε0*μ0));
+        return { id,q, θx, θy, θv, θz, θu, PNa, PEa, PNp, PEp, PNd,PEd,pt,ptm,pxz,pyz,K,C,ZO,ε0,μ0,cy, cx ,cz};
+    }
+ }
+
+ const sy = new SynergyStandardModel();
+
+ self.onmessage = function(e) {
+    const { messageType, payload } = e.data;
+
+    if (messageType === 'CALCULATE_PATH') {
+        const { iterations, scaleFactor, warpFactor, calcType, thetaMod, singularity, modelParams } = payload;
+
+        // Update Model Parameters
+        if(modelParams) {
+            sy.updateParams(modelParams);
+        }
+
+        const points = [];
+        const totalSteps = iterations;
+        const arena = sy.Qa();
+        const angX = (arena.θx * Math.PI / 180) * thetaMod;
+        const angY = (arena.θy * Math.PI / 180) * thetaMod;
+
+        // Prepare Vector Info for Visualization (Start -> End)
+        // Center is 0,0,0.
+        // V1: East (cx)
+        // Magnitude cx is huge (~3e8). We must scale it for display.
+        // We will normalize it to a visual length (e.g. 10 units) but preserve direction.
+        // Direction: θx on XY plane? Or XZ?
+        // Standard Model usually implies:
+        // "East" -> X axis or related.
+        // "North" -> Y axis or related.
+        // Using spherical coords:
+        // East Vector: theta = θx.
+        // North Vector: theta = θy.
+        // We return the raw vector components scaled to Length = 5.
+
+        const vLen = 5;
+        // East Vector (using angX)
+        // Assuming these are angles from the X axis on the X-Z plane (typical for graph) or X-Y.
+        // User's speed calc used:
+        // x = mag * sin(phi) * cos(theta)
+        // We will just produce a simple vector for each.
+        const vecEast = {
+            x: Math.cos(angX) * vLen,
+            y: Math.sin(angX) * vLen,
+            z: 0
+        };
+        const vecNorth = {
+            x: Math.cos(angY) * vLen,
+            y: Math.sin(angY) * vLen,
+            z: 0
+        };
+
+        // We send these vectors back with result
+        const arenaVectors = {
+            east: vecEast,
+            north: vecNorth,
+            cx: arena.cx,
+            cy: arena.cy
+        };
+
+        let x=0, y=0, z=0;
+        let curAngX=0, curAngY=0;
+        let currentN = 1.0;
+        points.push({ x: 0, y: 0, z: 0, n: 0, angX: 0, angY: 0 });
+
+        for (let i = 1; i < iterations; i++) {
+            curAngX = 0;
+            curAngY = 0;
+
+            // --- CALCULATION LOGIC SWITCH ---
+            if (calcType === 'sypi') {
+                currentN = i * 0.1 + 1;
+                const piVal = sy.П(currentN);
+                z = (i / iterations) * 10;
+                x = (piVal - 3.14159) * 10000000000 * scaleFactor + 5;
+                y = sy.dr(i);
+            }
+            else if (calcType === 'coupling') {
+                currentN = i * 0.05;
+                const fVal = sy.F(currentN % warpFactor + 1);
+                const angle = i * angX * 0.1;
+                curAngX = (angle * 180 / Math.PI) % 360;
+                const radius = (fVal - warpFactor) * 100 * scaleFactor;
+                x = Math.cos(angle) * radius * 2 + 5;
+                y = Math.sin(angle) * radius * 2 + 5;
+                z = (i / iterations) * 10;
+            }
+            else if (calcType === 'speed') {
+                const nInput = (i / iterations) * singularity;
+                const speed = sy.Qs(nInput);
+                const magnitude = Math.log10(Math.abs(speed) + 1) * scaleFactor * 0.1;
+                const theta = i * angX * 0.1;
+                const phi = i * angY * 0.1;
+                curAngX = (theta * 180 / Math.PI) % 360;
+                curAngY = (phi * 180 / Math.PI) % 360;
+                x = magnitude * Math.sin(phi) * Math.cos(theta);
+                y = magnitude * Math.sin(phi) * Math.sin(theta);
+                z = magnitude * Math.cos(phi);
+            }
+            else if (calcType === 'force') {
+                const fInput = i * 0.1 + 1;
+                const forceVal = sy.Fw(fInput);
+                const logForce = Math.log(forceVal) + 10;
+                const angle = i * angY * 0.1;
+                curAngY = (angle * 180 / Math.PI) % 360;
+                x = Math.cos(angle) * logForce * scaleFactor + 5;
+                z = Math.sin(angle) * logForce * scaleFactor + 5;
+                y = (i/iterations * 10);
+            }
+            else if (calcType === 'atomic') {
+                const p = (i % 118) + 1;
+                const angle = p * angX;
+                // Using El (atomic mass?) as radius?
+                // Repo El(e,p,n).
+                // Let's just use the atomic number spiral logic from snippet but use El if meaningful.
+                // El seems to calculate Mass Defect or similar.
+                // We will stick to the visualization logic provided in snippet for 'atomic' but maybe use El value as Z offset?
+                const elVal = sy.El(p, p, p); // Simple inputs
+                const radius = (p / 118) * 5 * scaleFactor;
+                curAngX = (angle * 180 / Math.PI) % 360;
+                x = Math.cos(angle) * radius + 5;
+                z = Math.sin(angle) * radius + 5;
+                y = ((i % 118) / 118 * 10);
+            }
+            // --- NEW TYPES ---
+            else if (calcType === 'mass') {
+                // Ma(n)
+                currentN = i * (singularity/iterations); // Scale n
+                const val = sy.Ma(currentN);
+                x = (i/iterations) * 10;
+                y = val * scaleFactor * 0.00000001; // Scale down massive numbers
+                z = 0;
+            }
+            else if (calcType === 'index') {
+                // Mi(n)
+                currentN = i * 10 + 1;
+                const val = sy.Mi(currentN);
+                x = (i/iterations) * 10;
+                y = val * scaleFactor * 0.01;
+                z = 0;
+            }
+            else if (calcType === 'feyn') {
+                // Fe(n)
+                currentN = i * 0.1 + 1;
+                const val = sy.Fe(currentN);
+                x = (i/iterations) * 10;
+                y = val * 100 * scaleFactor;
+                z = 0;
+            }
+            else if (calcType === 'pencil') {
+                // Fx(n, p)
+                currentN = i * 0.1 + 1;
+                const p = warpFactor; // Use warp parameter as 'p'
+                const val = sy.Fx(currentN, p);
+                x = (i/iterations) * 10;
+                y = val * scaleFactor;
+                z = 0;
+            }
+            else {
+                // Default fallback
+                x = i * 0.01; y = 0; z = 0;
+            }
+
+            points.push({ x: x, y: y, z: z, n: i, angX: curAngX, angY: curAngY });
+
+            if (i % 100 === 0) {
+                const progress = Math.floor((i / totalSteps) * 100);
+                self.postMessage({ messageType: 'PROGRESS', payload: progress });
+            }
+        }
+
+        self.postMessage({ messageType: 'PROGRESS', payload: 100 });
+        self.postMessage({ messageType: 'RESULT', payload: points, vectors: arenaVectors });
+    }
+ };
+ `;
+
+const blob = new Blob([workerCode], { type: 'application/javascript' });
+const workerUrl = URL.createObjectURL(blob);
+let calculationWorker = new Worker(workerUrl);
+
+// ==========================================
+// 2. THREE.JS SCENE SETUP
+// ==========================================
+let scene, camera, renderer, controls, line;
+let tracerX, tracerY, tracerZ;
+let axisLineX, axisLineY, axisLineZ;
+let vecLineEast, vecLineNorth; // The two speed of light vectors
+const ARENA_SIZE = 10;
+const VISUAL_OFFSET = -ARENA_SIZE / 2;
+
+// Animation Globals
+let storedPointsRaw = [];
+let isAnimating = false;
+let animationDurationMs = 10000;
+let animationStartTime = 0;
+
+function initScene() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050510);
+    camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 50000);
+    camera.position.set(10, 8, 15);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const ambientLight = new THREE.AmbientLight(0x404040, 2);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.5);
+    dirLight.position.set(10, 10, 10);
+    scene.add(dirLight);
+
+    // Quadrian Arena (Cube)
+    const geometry = new THREE.BoxGeometry(ARENA_SIZE, ARENA_SIZE, ARENA_SIZE);
+    const edges = new THREE.EdgesGeometry(geometry);
+    const arena = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x0088ff, transparent: true, opacity: 0.3 }));
+    scene.add(arena);
+
+    // --- AXES ---
+    const origin = new THREE.Vector3(VISUAL_OFFSET, VISUAL_OFFSET, VISUAL_OFFSET);
+    const len = ARENA_SIZE / 2;
+
+    axisLineX = createSimpleLine(0xff4444);
+    axisLineY = createSimpleLine(0x44ff44);
+    axisLineZ = createSimpleLine(0x4444ff);
+
+    scene.add(axisLineX);
+    scene.add(axisLineY);
+    scene.add(axisLineZ);
+
+    // --- SPECIAL VECTORS (Cx, Cy) ---
+    vecLineEast = createSimpleLine(0xffaa00); // Orange for East
+    vecLineNorth = createSimpleLine(0x00aaff); // Cyan for North
+
+    scene.add(vecLineEast);
+    scene.add(vecLineNorth);
+
+    // --- TRACER LINES ---
+    tracerX = createSimpleLine(0xff0000, 0.6);
+    tracerY = createSimpleLine(0x00ff00, 0.6);
+    tracerZ = createSimpleLine(0x0000ff, 0.6);
+    scene.add(tracerX);
+    scene.add(tracerY);
+    scene.add(tracerZ);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+
+    window.addEventListener('resize', onWindowResize, false);
+    animate();
+    setupWorkerListener();
+
+    // Initial visibility
+    updateVisibility();
+}
+
+function createSimpleLine(color, opacity=1.0) {
+    const mat = new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: opacity });
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(0,0,0)]);
+    const line = new THREE.Line(geo, mat);
+    line.visible = false;
+    return line;
+}
+
+function onWindowResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+
+    if (isAnimating && line && storedPointsRaw.length > 0) {
+        const now = performance.now();
+        const elapsed = now - animationStartTime;
+        let t = elapsed / animationDurationMs;
+
+        // AXES ANIMATION
+        if (t > 0) {
+            // Only show axes if checkbox is checked
+            if(document.getElementById('showAxes').checked) {
+                axisLineX.visible = true;
+                axisLineY.visible = true;
+                axisLineZ.visible = true;
+            }
+
+            let tAxes = t * 5;
+            if (tAxes > 1) tAxes = 1;
+            const c = VISUAL_OFFSET;
+            const len = ARENA_SIZE / 2;
+            const curLen = len * tAxes;
+            updateLineEnd(axisLineX, new THREE.Vector3(c + curLen, c, c), new THREE.Vector3(c,c,c));
+            updateLineEnd(axisLineY, new THREE.Vector3(c, c + curLen, c), new THREE.Vector3(c,c,c));
+            updateLineEnd(axisLineZ, new THREE.Vector3(c, c, c + curLen), new THREE.Vector3(c,c,c));
+        }
+
+        if (t >= 1.0) {
+            t = 1.0;
+            isAnimating = false;
+            document.getElementById('play-btn').disabled = false;
+            document.getElementById('status-message').innerText = "Animation Complete";
+        }
+
+        const drawCount = Math.floor(t * storedPointsRaw.length);
+        const safeCount = Math.max(0, Math.min(drawCount, storedPointsRaw.length - 1));
+
+        // 1. Draw Visual Curve
+        line.geometry.setDrawRange(0, safeCount + 1);
+
+        // 2. Update Math Results (RAW DATA)
+        const currentRaw = storedPointsRaw[safeCount];
+        updateMathUI(currentRaw);
+
+        // 3. Update Tracers (VISUAL DATA with OFFSET)
+        if (safeCount > 0) {
+            const visCurrent = new THREE.Vector3(
+                currentRaw.x + VISUAL_OFFSET,
+                currentRaw.y + VISUAL_OFFSET,
+                currentRaw.z + VISUAL_OFFSET
+            );
+            const c = VISUAL_OFFSET;
+
+            updateTracer(tracerX, visCurrent, new THREE.Vector3(visCurrent.x, c, c));
+            updateTracer(tracerY, visCurrent, new THREE.Vector3(c, visCurrent.y, c));
+            updateTracer(tracerZ, visCurrent, new THREE.Vector3(c, c, visCurrent.z));
+
+            tracerX.visible = true;
+            tracerY.visible = true;
+            tracerZ.visible = true;
+        }
+    }
+    renderer.render(scene, camera);
+}
+
+function updateLineEnd(lineObj, endVec, startVec) {
+    const positions = lineObj.geometry.attributes.position.array;
+    if(startVec){
+        positions[0] = startVec.x;
+        positions[1] = startVec.y;
+        positions[2] = startVec.z;
+    }
+    positions[3] = endVec.x;
+    positions[4] = endVec.y;
+    positions[5] = endVec.z;
+    lineObj.geometry.attributes.position.needsUpdate = true;
+}
+
+function updateMathUI(point) {
+    document.getElementById('res-n').innerText = point.n;
+    document.getElementById('res-x').innerText = point.x.toFixed(4);
+    document.getElementById('res-y').innerText = point.y.toFixed(4);
+    document.getElementById('res-z').innerText = point.z.toFixed(4);
+    document.getElementById('res-angx').innerText = point.angX ? point.angX.toFixed(2) : "0.00";
+    document.getElementById('res-angy').innerText = point.angY ? point.angY.toFixed(2) : "0.00";
+}
+
+function updateTracer(lineObj, startVec, endVec) {
+    updateLineEnd(lineObj, endVec, startVec);
+}
+
+function updateVisibility() {
+    const showE = document.getElementById('showVecEast').checked;
+    const showN = document.getElementById('showVecNorth').checked;
+    const showA = document.getElementById('showAxes').checked;
+
+    if(vecLineEast) vecLineEast.visible = showE;
+    if(vecLineNorth) vecLineNorth.visible = showN;
+
+    if(axisLineX) axisLineX.visible = showA;
+    if(axisLineY) axisLineY.visible = showA;
+    if(axisLineZ) axisLineZ.visible = showA;
+}
+
+// ==========================================
+// 3. UI LOGIC & WORKER HANDLING
+// ==========================================
+
+function setupWorkerListener() {
+    calculationWorker.onmessage = function(e) {
+        const { messageType, payload, vectors } = e.data;
+        const progressEl = document.getElementById('loading-progress');
+        const statusEl = document.getElementById('status-message');
+        const barContainer = document.getElementById('loading-bar-container');
+        const inputs = document.querySelectorAll('input, select');
+        const btn = document.getElementById('calculate-btn');
+        const playBtn = document.getElementById('play-btn');
+
+        if (messageType === 'PROGRESS') {
+            progressEl.style.width = `${payload}%`;
+            if(payload === 100) statusEl.innerText = "Rendering Path...";
+        } else if (messageType === 'RESULT') {
+            statusEl.innerText = "Calculation Complete. Press Play.";
+            btn.disabled = false;
+            inputs.forEach(i => i.disabled = false);
+
+            setupPathData(payload);
+            if(vectors) setupVectors(vectors);
+
+            // Show Math Box
+            document.getElementById('math-results').style.display = 'block';
+            // Show Play Button
+            playBtn.style.display = "block";
+            playBtn.disabled = false;
+            setTimeout(() => { barContainer.style.display = 'none'; }, 1000);
+        }
+    };
+}
+
+function startCalculation() {
+    const iterations = parseInt(document.getElementById('iterations').value) || 2000;
+    const scaleFactor = parseFloat(document.getElementById('scaleFactor').value) || 0.5;
+    const warpFactor = parseFloat(document.getElementById('warpFactor').value) || 11;
+    const thetaMod = parseFloat(document.getElementById('thetaMod').value) || 1.0;
+    const singularity = parseFloat(document.getElementById('singularity').value) || 999;
+    const calcType = document.getElementById('calcType').value;
+
+    // Collect Advanced Params
+    const modelParams = {
+        dc: parseFloat(document.getElementById('p_dc').value),
+        pi: {
+            a: parseFloat(document.getElementById('p_pi_a').value),
+            b: parseFloat(document.getElementById('p_pi_b').value),
+            c: parseFloat(document.getElementById('p_pi_c').value)
+        },
+        bu: {
+            a: parseFloat(document.getElementById('p_bu_a').value),
+            b: parseFloat(document.getElementById('p_bu_b').value),
+            c: parseFloat(document.getElementById('p_bu_c').value)
+        },
+        fe: {
+            a: parseFloat(document.getElementById('p_fe_a').value),
+            b: parseFloat(document.getElementById('p_fe_b').value)
+        }
+    };
+
+    const inputs = document.querySelectorAll('input, select');
+    const btn = document.getElementById('calculate-btn');
+    const playBtn = document.getElementById('play-btn');
+
+    btn.disabled = true;
+    inputs.forEach(i => i.disabled = true);
+    playBtn.disabled = true;
+    document.getElementById('loading-bar-container').style.display = 'block';
+    document.getElementById('loading-progress').style.width = '0%';
+    document.getElementById('status-message').innerText = "Processing Synergy Model...";
+
+    calculationWorker.postMessage({
+        messageType: 'CALCULATE_PATH',
+        payload: { iterations, scaleFactor, warpFactor, calcType, thetaMod, singularity, modelParams }
+    });
+}
+
+function setupPathData(pointsData) {
+    if (line) {
+        scene.remove(line);
+        line.geometry.dispose();
+        line.material.dispose();
+    }
+
+    // STORE RAW DATA FOR MATH
+    storedPointsRaw = pointsData;
+    // GENERATE VISUAL DATA (Applied Offset)
+    const visualPoints = storedPointsRaw.map(p => new THREE.Vector3(
+        p.x + VISUAL_OFFSET,
+        p.y + VISUAL_OFFSET,
+        p.z + VISUAL_OFFSET
+    ));
+    const geometry = new THREE.BufferGeometry().setFromPoints(visualPoints);
+    const type = document.getElementById('calcType').value;
+    let color = 0xff00ff;
+    if (type === 'coupling') color = 0x00ffff;
+    if (type === 'speed') color = 0xffff00;
+    if (type === 'atomic') color = 0x00ff00;
+
+    const material = new THREE.LineBasicMaterial({ color: color });
+    line = new THREE.Line(geometry, material);
+    // Start hidden
+    line.geometry.setDrawRange(0, 0);
+    scene.add(line);
+
+    // Ensure Tracers are hidden initially
+    tracerX.visible = false;
+    tracerY.visible = false;
+    tracerZ.visible = false;
+
+    // Hide Axes for animation start
+    axisLineX.visible = false;
+    axisLineY.visible = false;
+    axisLineZ.visible = false;
+}
+
+function setupVectors(vectors) {
+    // vectors contains east: {x,y,z}, north: {x,y,z}, etc.
+    // We draw them starting from origin (VISUAL_OFFSET)
+    const c = VISUAL_OFFSET;
+    const start = new THREE.Vector3(c, c, c);
+
+    const eastEnd = new THREE.Vector3(c + vectors.east.x, c + vectors.east.y, c + vectors.east.z);
+    const northEnd = new THREE.Vector3(c + vectors.north.x, c + vectors.north.y, c + vectors.north.z);
+
+    updateLineEnd(vecLineEast, eastEnd, start);
+    updateLineEnd(vecLineNorth, northEnd, start);
+
+    // Visibility is handled by checkbox state
+    updateVisibility();
+}
+
+function playAnimation() {
+    if (!line || storedPointsRaw.length === 0) return;
+    const seconds = parseFloat(document.getElementById('animTime').value) || 10.0;
+    animationDurationMs = seconds * 1000;
+
+    isAnimating = true;
+    animationStartTime = performance.now();
+    document.getElementById('play-btn').disabled = true;
+    document.getElementById('status-message').innerText = "Animating Calculation...";
+
+    // Reset Tracers & Line
+    line.geometry.setDrawRange(0, 0);
+    tracerX.visible = false;
+    tracerY.visible = false;
+    tracerZ.visible = false;
+
+    // Reset Axes
+    axisLineX.visible = false;
+    axisLineY.visible = false;
+    axisLineZ.visible = false;
+
+    // Reset UI to 0
+    updateMathUI({x:0, y:0, z:0, n:0, angX:0, angY:0});
+}
+
+dragElement(document.getElementById("ui-container"));
+
+function dragElement(elmnt) {
+    var pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+    if (document.getElementById("ui-header")) {
+        document.getElementById("ui-header").onmousedown = dragMouseDown;
+    } else {
+        elmnt.onmousedown = dragMouseDown;
+    }
+
+    function dragMouseDown(e) {
+        e = e || window.event;
+        e.preventDefault();
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        document.onmouseup = closeDragElement;
+        document.onmousemove = elementDrag;
+    }
+
+    function elementDrag(e) {
+        e = e || window.event;
+        e.preventDefault();
+        pos1 = pos3 - e.clientX;
+        pos2 = pos4 - e.clientY;
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
+        elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
+    }
+
+    function closeDragElement() {
+        document.onmouseup = null;
+        document.onmousemove = null;
+    }
+}
+
+initScene();
+
+</script>
+</body>
+</html>
